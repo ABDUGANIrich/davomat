@@ -86,3 +86,31 @@ export function generateSixDigitPin(): string {
 export function generateDeskCode(): string {
   return crypto.randomUUID();
 }
+
+/**
+ * Telefon raqamni faqat raqamlardan iborat standart formatga (998XXXXXXXXX) keltiradi.
+ * 9 xonali raqam kiritilsa (masalan, 901234567), boshiga 998 qo'shiladi.
+ * Noto'g'ri formatda null qaytaradi.
+ */
+export function normalizePhoneNumber(raw: string): string | null {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length === 9) {
+    return `998${digits}`;
+  }
+  if (digits.length === 12 && digits.startsWith("998")) {
+    return digits;
+  }
+  return null;
+}
+
+/**
+ * Standart 998XXXXXXXXX raqamini o'qishga qulay ko'rinishga o'giradi: +998 90 123 45 67
+ */
+export function formatPhoneUz(phone: string | null | undefined): string {
+  if (!phone) return "—";
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("998")) {
+    return `+998 ${digits.slice(3, 5)} ${digits.slice(5, 8)} ${digits.slice(8, 10)} ${digits.slice(10, 12)}`;
+  }
+  return phone;
+}

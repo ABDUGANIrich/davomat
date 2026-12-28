@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminSession } from "@/lib/auth";
+import { normalizePhoneNumber } from "@/lib/credentials";
 import { query } from "@/lib/db";
 import type { EmployeeRow } from "@/lib/types";
 
@@ -8,6 +9,7 @@ const patchEmployeeSchema = z.object({
   is_active: z.boolean().optional(),
   full_name: z.string().trim().min(2).max(120).optional(),
   department: z.string().trim().min(2).max(120).optional(),
+  phone: z.string().trim().optional(),
 });
 
 export async function PATCH(
@@ -55,6 +57,31 @@ export async function PATCH(
       values.push(parsed.data.department);
       updates.push(`department = $${values.length}`);
     }
+    if (typeof parsed.data.phone === "string") {
+      const normalizedPhone = parsed.data.phone
+        ? normalizePhoneNumber(parsed.data.phone)
+        : null;
+      if (parsed.data.phone && !normalizedPhone) {
+        return NextResponse.json(
+          { error: "Telefon raqam noto'g'ri." },
+          { status: 400 },
+        );
+      }
+      if (normalizedPhone) {
+        const dup = await query(
+          `SELECT 1 FROM employees WHERE phone = $1 AND id <> $2 LIMIT 1`,
+          [normalizedPhone, id],
+        );
+        if ((dup.rowCount ?? 0) > 0) {
+          return NextResponse.json(
+            { error: "Bu telefon raqam boshqa xodimga biriktirilgan." },
+            { status: 409 },
+          );
+        }
+      }
+      values.push(normalizedPhone);
+      updates.push(`phone = $${values.length}`);
+    }
 
     if (updates.length === 0) {
       return NextResponse.json(
@@ -69,7 +96,7 @@ export async function PATCH(
       `UPDATE employees
        SET ${updates.join(", ")}
        WHERE id = $${values.length}
-       RETURNING id, full_name, department, username, desk_code, is_active, created_at`,
+       RETURNING id, full_name, department, username, phone, desk_code, is_active, created_at`,
       values,
     );
 

@@ -26,7 +26,7 @@ export default function LoginPage() {
     setError(null);
 
     if (!username.trim() || !password) {
-      setError("Foydalanuvchi nomi va parol (PIN-kod)ni kiriting.");
+      setError("Login (yoki telefon raqam) va parol/PIN-kodni kiriting.");
       return;
     }
 
@@ -97,7 +97,7 @@ export default function LoginPage() {
                 color="text.secondary"
                 sx={{ mt: 0.5, textAlign: "center" }}
               >
-                Davom etish uchun login va PIN-kodingizni kiriting
+                Davom etish uchun login (yoki telefon raqam) va parolni kiriting
               </Typography>
             </Box>
 
@@ -109,14 +109,14 @@ export default function LoginPage() {
 
             <Box component="form" onSubmit={handleSubmit} noValidate>
               <TextField
-                label="Foydalanuvchi nomi"
+                label="Login yoki telefon raqam"
                 fullWidth
                 margin="normal"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"
                 autoCapitalize="none"
-                placeholder="masalan: ali.valiyev"
+                placeholder="ali.valiyev yoki +998901234567"
                 disabled={loading}
               />
 

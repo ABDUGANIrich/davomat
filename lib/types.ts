@@ -3,6 +3,7 @@ export interface EmployeeRow {
   full_name: string;
   department: string;
   username: string;
+  phone: string | null;
   desk_code: string;
   is_active: boolean;
   created_at: string;

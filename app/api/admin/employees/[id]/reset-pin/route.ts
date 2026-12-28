@@ -33,7 +33,7 @@ export async function POST(
       `UPDATE employees
        SET password_hash = $1
        WHERE id = $2
-       RETURNING id, full_name, department, username, desk_code, is_active, created_at`,
+       RETURNING id, full_name, department, username, phone, desk_code, is_active, created_at`,
       [passwordHash, id],
     );
 

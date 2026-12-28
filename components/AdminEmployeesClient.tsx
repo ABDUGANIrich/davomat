@@ -29,6 +29,7 @@ import {
 } from "@mui/material";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import QrCardDialog from "@/components/QrCardDialog";
+import { formatPhoneUz } from "@/lib/phone";
 import type { EmployeeRow, OfficeLocationRow } from "@/lib/types";
 
 export default function AdminEmployeesClient() {
@@ -37,6 +38,8 @@ export default function AdminEmployeesClient() {
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [newDept, setNewDept] = useState("");
+  const [newPhone, setNewPhone] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [creating, setCreating] = useState(false);
 
   const [qrState, setQrState] = useState<{
@@ -95,10 +98,19 @@ export default function AdminEmployeesClient() {
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
-    if (!newName.trim() || !newDept.trim()) {
+    if (!newName.trim() || !newDept.trim() || !newPhone.trim()) {
       setToast({
         open: true,
-        msg: "Ism-familiya va bo'limni kiriting.",
+        msg: "Ism-familiya, bo'lim va telefon raqamni kiriting.",
+        severity: "error",
+      });
+      return;
+    }
+
+    if (newPassword.trim() && newPassword.trim().length < 4) {
+      setToast({
+        open: true,
+        msg: "Qo'lda kiritilgan parol kamida 4 ta belgidan iborat bo'lishi kerak.",
         severity: "error",
       });
       return;
@@ -112,6 +124,8 @@ export default function AdminEmployeesClient() {
         body: JSON.stringify({
           full_name: newName.trim(),
           department: newDept.trim(),
+          phone: newPhone.trim(),
+          password: newPassword.trim() || undefined,
         }),
       });
       const d = await r.json();
@@ -123,6 +137,8 @@ export default function AdminEmployeesClient() {
       setCreateOpen(false);
       setNewName("");
       setNewDept("");
+      setNewPhone("");
+      setNewPassword("");
       await loadAll();
       setQrState({
         open: true,
@@ -283,11 +299,12 @@ export default function AdminEmployeesClient() {
       </Box>
 
       <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
-        <Table sx={{ minWidth: 820 }}>
+        <Table sx={{ minWidth: 920 }}>
           <TableHead>
             <TableRow>
               <TableCell>F.I.Sh.</TableCell>
               <TableCell>Bo&apos;lim</TableCell>
+              <TableCell>Telefon raqam</TableCell>
               <TableCell>Login</TableCell>
               <TableCell align="center">Faol</TableCell>
               <TableCell align="right">Amallar</TableCell>
@@ -296,13 +313,13 @@ export default function AdminEmployeesClient() {
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={5} align="center" sx={{ py: 6 }}>
+                <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
                   <CircularProgress />
                 </TableCell>
               </TableRow>
             ) : employees.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
+                <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
                   <Typography color="text.secondary">
                     Hozircha xodimlar qo&apos;shilmagan.
                   </Typography>
@@ -315,6 +332,7 @@ export default function AdminEmployeesClient() {
                     <Typography sx={{ fontWeight: 600 }}>{emp.full_name}</Typography>
                   </TableCell>
                   <TableCell>{emp.department}</TableCell>
+                  <TableCell>{formatPhoneUz(emp.phone)}</TableCell>
                   <TableCell>
                     <Chip label={emp.username} size="small" variant="outlined" />
                   </TableCell>
@@ -394,8 +412,26 @@ export default function AdminEmployeesClient() {
                 required
                 fullWidth
               />
+              <TextField
+                label="Telefon raqam"
+                type="tel"
+                value={newPhone}
+                onChange={(e) => setNewPhone(e.target.value)}
+                placeholder="+998 90 123 45 67"
+                required
+                fullWidth
+              />
+              <TextField
+                label="Parol / PIN-kod (ixtiyoriy)"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Bo'sh qoldirilsa avtomatik 6 xonali PIN yaratiladi"
+                helperText="Qo'lda kiritish uchun kamida 4 ta belgi yozing."
+                fullWidth
+              />
               <Alert severity="info">
-                Login, 6 xonali PIN-kod va stol QR-kodi avtomatik yaratiladi.
+                Login va stol QR-kodi avtomatik yaratiladi. Parol bo&apos;sh
+                qoldirilsa, 6 xonali PIN avtomatik beriladi.
               </Alert>
             </Stack>
           </DialogContent>

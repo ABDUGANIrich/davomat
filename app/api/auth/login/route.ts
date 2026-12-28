@@ -7,10 +7,14 @@ import {
   signEmployeeToken,
   verifyPassword,
 } from "@/lib/auth";
+import { normalizePhoneNumber } from "@/lib/credentials";
 import { query } from "@/lib/db";
 
 const loginSchema = z.object({
-  username: z.string().trim().min(1, "Foydalanuvchi nomini kiriting."),
+  username: z
+    .string()
+    .trim()
+    .min(1, "Login yoki telefon raqamingizni kiriting."),
   password: z.string().min(1, "Parol yoki PIN-kodni kiriting."),
 });
 
@@ -87,13 +91,15 @@ export async function POST(req: Request) {
       return res;
     }
 
-    // 2. Xodimlar jadvalidan tekshirish
+    // 2. Xodimlar jadvalidan tekshirish (login yoki telefon raqam bo'yicha)
+    const normalizedPhone = normalizePhoneNumber(parsed.data.username);
     const empRes = await query<EmployeeDbRow>(
       `SELECT id, username, password_hash, full_name, department, is_active
        FROM employees
        WHERE LOWER(username) = $1
+          OR ($2::text IS NOT NULL AND phone = $2)
        LIMIT 1`,
-      [username],
+      [username, normalizedPhone],
     );
 
     if (empRes.rows.length > 0) {

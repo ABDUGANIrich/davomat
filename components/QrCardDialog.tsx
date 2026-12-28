@@ -15,6 +15,7 @@ import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
+import { formatPhoneUz } from "@/lib/phone";
 import type { EmployeeRow } from "@/lib/types";
 
 interface QrCardDialogProps {
@@ -218,6 +219,11 @@ export default function QrCardDialog({
               <Typography variant="body1">
                 <strong>Foydalanuvchi nomi:</strong> {employee.username}
               </Typography>
+              {employee.phone && (
+                <Typography variant="body1">
+                  <strong>Telefon raqam:</strong> {formatPhoneUz(employee.phone)}
+                </Typography>
+              )}
               {pin && (
                 <Typography variant="h6" color="primary.main" sx={{ fontWeight: 700 }}>
                   PIN-kod: {pin}

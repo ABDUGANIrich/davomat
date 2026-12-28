@@ -5,6 +5,7 @@ import {
   generateDeskCode,
   generateSixDigitPin,
   normalizeFullNameToUsername,
+  normalizePhoneNumber,
 } from "@/lib/credentials";
 import { query } from "@/lib/db";
 import type { EmployeeRow } from "@/lib/types";
@@ -20,6 +21,15 @@ const createEmployeeSchema = z.object({
     .trim()
     .min(2, "Bo'lim nomini kiriting.")
     .max(120, "Bo'lim nomi juda uzun."),
+  phone: z
+    .string()
+    .trim()
+    .min(9, "Telefon raqamni kiriting (masalan: +998901234567)."),
+  password: z
+    .string()
+    .trim()
+    .max(64, "Parol juda uzun.")
+    .optional(),
 });
 
 export async function GET() {
@@ -33,7 +43,7 @@ export async function GET() {
     }
 
     const result = await query<EmployeeRow>(
-      `SELECT id, full_name, department, username, desk_code, is_active, created_at
+      `SELECT id, full_name, department, username, phone, desk_code, is_active, created_at
        FROM employees
        ORDER BY is_active DESC, full_name ASC`,
     );
@@ -71,7 +81,38 @@ export async function POST(req: Request) {
       );
     }
 
-    const { full_name, department } = parsed.data;
+    const { full_name, department, phone: rawPhone, password: manualPassword } =
+      parsed.data;
+
+    const normalizedPhone = normalizePhoneNumber(rawPhone);
+    if (!normalizedPhone) {
+      return NextResponse.json(
+        {
+          error:
+            "Telefon raqam noto'g'ri. Masalan: +998 90 123 45 67 yoki 901234567.",
+        },
+        { status: 400 },
+      );
+    }
+
+    const phoneExists = await query(
+      `SELECT 1 FROM employees WHERE phone = $1 LIMIT 1`,
+      [normalizedPhone],
+    );
+    if ((phoneExists.rowCount ?? 0) > 0) {
+      return NextResponse.json(
+        { error: "Bu telefon raqam boshqa xodimga biriktirilgan." },
+        { status: 409 },
+      );
+    }
+
+    if (manualPassword && manualPassword.length < 4) {
+      return NextResponse.json(
+        { error: "Qo'lda kiritilgan parol kamida 4 ta belgidan iborat bo'lishi kerak." },
+        { status: 400 },
+      );
+    }
+
     const baseUsername = normalizeFullNameToUsername(full_name);
 
     // Noyob username tanlash (bir xil ism bo'lsa raqam qo'shiladi)
@@ -93,15 +134,18 @@ export async function POST(req: Request) {
       username = `${baseUsername}${suffix}`;
     }
 
-    const pin = generateSixDigitPin();
+    const pin =
+      manualPassword && manualPassword.length > 0
+        ? manualPassword
+        : generateSixDigitPin();
     const passwordHash = await hashPassword(pin);
     const deskCode = generateDeskCode();
 
     const insertRes = await query<EmployeeRow>(
-      `INSERT INTO employees (full_name, department, username, password_hash, desk_code, is_active)
-       VALUES ($1, $2, $3, $4, $5, TRUE)
-       RETURNING id, full_name, department, username, desk_code, is_active, created_at`,
-      [full_name, department, username, passwordHash, deskCode],
+      `INSERT INTO employees (full_name, department, username, phone, password_hash, desk_code, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6, TRUE)
+       RETURNING id, full_name, department, username, phone, desk_code, is_active, created_at`,
+      [full_name, department, username, normalizedPhone, passwordHash, deskCode],
     );
 
     return NextResponse.json(

@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS employees (
   full_name TEXT NOT NULL,
   department TEXT NOT NULL,
   username TEXT NOT NULL UNIQUE,
+  phone TEXT UNIQUE,
   password_hash TEXT NOT NULL,
   desk_code UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(),
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -50,6 +51,7 @@ CREATE TABLE IF NOT EXISTS attendance_logs (
 
 -- Indekslar
 CREATE INDEX IF NOT EXISTS idx_employees_username ON employees(username);
+CREATE INDEX IF NOT EXISTS idx_employees_phone ON employees(phone);
 CREATE INDEX IF NOT EXISTS idx_employees_desk_code ON employees(desk_code);
 CREATE INDEX IF NOT EXISTS idx_employees_is_active ON employees(is_active);
 CREATE INDEX IF NOT EXISTS idx_attendance_work_date ON attendance_logs(work_date);
