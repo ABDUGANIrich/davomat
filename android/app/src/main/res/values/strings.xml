@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Davomat</string>
+    <string name="title_activity_main">Davomat</string>
+    <string name="package_name">uz.davomat.app</string>
+    <string name="custom_url_scheme">uz.davomat.app</string>
+</resources>
